@@ -252,6 +252,35 @@ Press Ctrl-C to interrupt. The model finishes the current step, checkpoints, and
 
 Base weights download to the standard Hugging Face cache. Set `HF_HOME` to change this location. The `runs/` and `logs/` directories are gitignored and created automatically.
 
+### Publish a batch study
+
+`upload_study.py` sends every trained model in a batch study to Hugging Face. It reads
+`batch-studies/<prefix>/study_state.json` and creates one model repo per training run. The
+default repo name is `<namespace>/<run_id>`.
+
+```bash
+hf auth login                                   # or export HF_TOKEN
+python upload_study.py --prefix alpha --dry-run # show the plan, upload nothing
+python upload_study.py --prefix alpha --namespace my-org
+```
+
+Each repo mirrors its run directory: `adapter/`, `heads.safetensors`, `target_stats.json`, and
+`config.json`, plus the per-run evaluation CSV/JSON under `results/`. The script also writes a
+model card with the base model, the run config, and the evaluation table. Download a repo again
+and `evaluate.py --run-dir` reads it as a run directory:
+
+```bash
+hf download my-org/alpha_heads_1_12 --local-dir runs/alpha_heads_1_12
+python evaluate.py --run-dir runs/alpha_heads_1_12 --split test
+```
+
+Repos are private. Pass `--public` to release them. Intermediate `checkpoint-*` directories,
+`resume.json`, and `resume_state.pt` stay local, because they repeat the final weights. Use
+`--include-checkpoints` to send them anyway. Only `completed` runs upload by default, so add
+`--all-statuses` for a paused or failed run. The script records progress in
+`batch-studies/<prefix>/upload_state.json`, so a rerun skips finished repos and retries the
+failed ones. Pass `--force` to re-upload a repo that already succeeded.
+
 ## Ablations & Variants
 
 **Ablations**
@@ -328,6 +357,8 @@ src/tutokana/
   config.py       frozen config tree, argparse binding, logging
 train.py          training only
 evaluate.py       evaluation only
+batch_study.py    multi-seed, multi-mode study orchestration
+upload_study.py   publish a study's models to Hugging Face, one repo per run
 experiments/      probes and one-off analyses
 tests/
 ```
