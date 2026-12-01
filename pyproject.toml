@@ -16,6 +16,9 @@ dependencies = [
     "torchvision>=0.20",
     "transformers>=5.10.0",
     "wandb>=0.28.0",
+    "ipykernel>=7.4.0",
+    "kagglehub>=1.0.3",
+    "huggingface-hub>=1.28.0",
 ]
 
 [project.optional-dependencies]
